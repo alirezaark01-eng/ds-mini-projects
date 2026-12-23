@@ -7,6 +7,7 @@ public class MazeSolverDFS {
         UNVISITED,
         VISITED,
         BACKTRACKED,
+
         PATH
     }
 
