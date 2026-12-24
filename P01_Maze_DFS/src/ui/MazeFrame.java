@@ -1,6 +1,8 @@
 package ui;
 
 import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.awt.Font;
 import java.io.IOException;
 import javax.swing.JButton;
 import javax.swing.JFileChooser;
@@ -8,7 +10,9 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.JSlider;
+import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import logic.MazeGenerator;
@@ -20,6 +24,7 @@ public class MazeFrame extends JFrame {
 
     private final MazeGenerator generator = new MazeGenerator();
     private final MazePanel mazePanel = new MazePanel();
+    private final JTextArea logArea = new JTextArea();
     private final JLabel statusLabel = new JLabel("Ready");
     private final Timer timer;
 
@@ -28,6 +33,11 @@ public class MazeFrame extends JFrame {
     public MazeFrame() {
         super("P01 - Maze DFS");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
+
+        logArea.setEditable(false);
+        logArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        JScrollPane logScroll = new JScrollPane(logArea);
+        logScroll.setPreferredSize(new Dimension(280, 0));
 
         JButton startStopBtn = new JButton("Start/Stop");
         JButton stepBtn = new JButton("Step");
@@ -56,9 +66,10 @@ public class MazeFrame extends JFrame {
         controls.add(statusLabel);
 
         add(mazePanel, BorderLayout.CENTER);
+        add(logScroll, BorderLayout.EAST);
         add(controls, BorderLayout.SOUTH);
 
-        setSize(760, 820);
+        setSize(1020, 820);
         setLocationRelativeTo(null);
         loadRandomMaze();
     }
@@ -78,6 +89,7 @@ public class MazeFrame extends JFrame {
             return;
         }
         MazeSolverDFS.StepResult result = solver.step();
+        appendLog(result.message());
         mazePanel.repaint();
         if (result.finished()) {
             timer.stop();
@@ -112,6 +124,13 @@ public class MazeFrame extends JFrame {
         int goalC = grid[0].length - 2;
         this.solver = new MazeSolverDFS(grid, 1, 1, goalR, goalC);
         mazePanel.setSolver(this.solver);
+        logArea.setText("");
+        appendLog("INIT at (1,1) -> goal (" + goalR + "," + goalC + ")");
+    }
+
+    private void appendLog(String line) {
+        logArea.append(line + "\n");
+        logArea.setCaretPosition(logArea.getDocument().getLength());
     }
 
     public static void main(String[] args) {

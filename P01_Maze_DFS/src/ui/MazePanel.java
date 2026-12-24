@@ -1,7 +1,9 @@
 package ui;
 
+import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics;
+import java.awt.Graphics2D;
 import javax.swing.JPanel;
 import logic.MazeGenerator;
 import logic.MazeSolverDFS;
@@ -21,6 +23,7 @@ public class MazePanel extends JPanel {
             return;
         }
 
+        Graphics2D g2 = (Graphics2D) g;
         int[][] grid = solver.getGrid();
         MazeSolverDFS.CellState[][] states = solver.getStates();
         int rowCount = grid.length;
@@ -30,20 +33,24 @@ public class MazePanel extends JPanel {
 
         for (int r = 0; r < rowCount; r++) {
             for (int c = 0; c < colCount; c++) {
-                g.setColor(resolveCellColor(grid[r][c], states[r][c], r, c, rowCount, colCount));
-                g.fillRect(c * cellW, r * cellH, cellW, cellH);
+                g2.setColor(resolveCellColor(grid[r][c], states[r][c], r, c));
+                g2.fillRect(c * cellW, r * cellH, cellW, cellH);
+
+                g2.setColor(new Color(0, 0, 0, 30));
+                g2.drawRect(c * cellW, r * cellH, cellW, cellH);
             }
+        }
+
+        if (solver.hasActiveCell() && !solver.isFinished()) {
+            int ar = solver.getActiveR();
+            int ac = solver.getActiveC();
+            g2.setColor(Color.MAGENTA);
+            g2.setStroke(new BasicStroke(2.5f));
+            g2.drawRect(ac * cellW + 1, ar * cellH + 1, Math.max(1, cellW - 2), Math.max(1, cellH - 2));
         }
     }
 
-    private Color resolveCellColor(
-            int cellValue,
-            MazeSolverDFS.CellState state,
-            int r,
-            int c,
-            int rowCount,
-            int colCount
-    ) {
+    private Color resolveCellColor(int cellValue, MazeSolverDFS.CellState state, int r, int c) {
         if (cellValue == MazeGenerator.WALL) {
             return Color.DARK_GRAY;
         }
@@ -55,7 +62,7 @@ public class MazePanel extends JPanel {
         }
         return switch (state) {
             case PATH -> Color.CYAN;
-            case BACKTRACKED -> Color.LIGHT_GRAY;
+            case BACKTRACKED -> new Color(235, 130, 130);
             case VISITED -> Color.YELLOW;
             case UNVISITED -> Color.WHITE;
         };

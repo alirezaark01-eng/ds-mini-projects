@@ -7,11 +7,26 @@ public class MazeSolverDFS {
         UNVISITED,
         VISITED,
         BACKTRACKED,
-
         PATH
     }
 
-    public record StepResult(int row, int col, CellState state, boolean finished, boolean foundPath) {}
+    public enum ActionType {
+        INIT,
+        POP,
+        PUSH,
+        DEAD_END,
+        FOUND_GOAL,
+        NO_PATH
+    }
+
+    public record StepResult(
+            int row,
+            int col,
+            ActionType action,
+            String message,
+            boolean finished,
+            boolean foundPath
+    ) {}
 
     private static final int[] DR = {-1, 1, 0, 0};
     private static final int[] DC = {0, 0, -1, 1};
@@ -30,6 +45,9 @@ public class MazeSolverDFS {
     private final CellState[][] states;
     private final IntStack stack;
 
+    private int activeR;
+    private int activeC;
+    private boolean hasActiveCell;
     private boolean finished;
     private boolean foundPath;
 
@@ -54,44 +72,55 @@ public class MazeSolverDFS {
         }
 
         this.stack = new IntStack(rows * cols * 2);
+        this.activeR = startR;
+        this.activeC = startC;
+
         if (isValidFreeCell(startR, startC)) {
             visited[startR][startC] = true;
+            states[startR][startC] = CellState.VISITED;
             stack.push(encode(startR, startC));
+            this.hasActiveCell = true;
         }
     }
 
     public StepResult step() {
         if (finished) {
-            return new StepResult(-1, -1, CellState.PATH, true, foundPath);
+            return new StepResult(
+                    activeR,
+                    activeC,
+                    foundPath ? ActionType.FOUND_GOAL : ActionType.NO_PATH,
+                    foundPath ? "Goal already reached" : "No path exists",
+                    true,
+                    foundPath
+            );
         }
+
         if (stack.isEmpty()) {
             finished = true;
             foundPath = false;
-            return new StepResult(-1, -1, CellState.BACKTRACKED, true, false);
+            hasActiveCell = false;
+            return new StepResult(-1, -1, ActionType.NO_PATH, "Stack empty: no path found", true, false);
         }
 
-        int current = stack.pop();
-        int r = current / cols;
-        int c = current % cols;
+        // Classic iterative DFS: pop one cell, check goal, push all unvisited neighbors.
+        int encoded = stack.pop();
+        int r = encoded / cols;
+        int c = encoded % cols;
+        activeR = r;
+        activeC = c;
+        hasActiveCell = true;
 
         if (r == goalR && c == goalC) {
             reconstructPath(r, c);
             finished = true;
             foundPath = true;
-            return new StepResult(r, c, CellState.PATH, true, true);
+            return new StepResult(r, c, ActionType.FOUND_GOAL, "POP (" + r + "," + c + ") -> GOAL REACHED", true, true);
         }
 
         states[r][c] = CellState.VISITED;
-        boolean pushedNeighbor = pushUnvisitedNeighbors(r, c);
+        int pushedCount = 0;
+        StringBuilder pushedCoords = new StringBuilder();
 
-        if (!pushedNeighbor && !(r == startR && c == startC)) {
-            states[r][c] = CellState.BACKTRACKED;
-        }
-        return new StepResult(r, c, states[r][c], false, false);
-    }
-
-    private boolean pushUnvisitedNeighbors(int r, int c) {
-        boolean pushedAny = false;
         for (int d = 0; d < 4; d++) {
             int nr = r + DR[d];
             int nc = c + DC[d];
@@ -99,11 +128,38 @@ public class MazeSolverDFS {
                 visited[nr][nc] = true;
                 parentR[nr][nc] = r;
                 parentC[nr][nc] = c;
+                states[nr][nc] = CellState.VISITED;
                 stack.push(encode(nr, nc));
-                pushedAny = true;
+                pushedCount++;
+                if (pushedCoords.length() > 0) {
+                    pushedCoords.append(", ");
+                }
+                pushedCoords.append("(").append(nr).append(",").append(nc).append(")");
             }
         }
-        return pushedAny;
+
+        if (pushedCount > 0) {
+            return new StepResult(
+                    r,
+                    c,
+                    ActionType.PUSH,
+                    "POP (" + r + "," + c + ") -> PUSH " + pushedCoords,
+                    false,
+                    false
+            );
+        }
+
+        if (!(r == startR && c == startC)) {
+            states[r][c] = CellState.BACKTRACKED;
+        }
+        return new StepResult(
+                r,
+                c,
+                ActionType.DEAD_END,
+                "POP (" + r + "," + c + ") -> DEAD END / BACKTRACK",
+                false,
+                false
+        );
     }
 
     private void reconstructPath(int r, int c) {
@@ -126,6 +182,18 @@ public class MazeSolverDFS {
 
     public CellState[][] getStates() {
         return states;
+    }
+
+    public int getActiveR() {
+        return activeR;
+    }
+
+    public int getActiveC() {
+        return activeC;
+    }
+
+    public boolean hasActiveCell() {
+        return hasActiveCell;
     }
 
     public int getStartR() {
