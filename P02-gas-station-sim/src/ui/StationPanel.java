@@ -91,7 +91,7 @@ public class StationPanel extends JPanel {
         g2.setColor(CYAN_BRIGHT);
         g2.setFont(new Font("Consolas", Font.BOLD, 13));
         String status = simulator.isFinished() ? "STATUS: SCAN COMPLETE" : "STATUS: LIVE TELEMETRY";
-        g2.drawString("OPTIC-ANALYZER // STATION SCHEMATIC", 20, 24);
+        g2.drawString("OPTIC-ANALYZER // CLOCK " + GasStationSimulator.formatClock(simulator.getCurrentTick()), 20, 24);
         g2.drawString(status, w - 230, 24);
 
         g2.setColor(new Color(56, 189, 248, 120));
@@ -130,9 +130,9 @@ public class StationPanel extends JPanel {
                 Vehicle v = p.getCurrentVehicle();
                 drawSchematicCar(g2, x + 12, y + 34, 58, 28, AMBER, "V" + v.id);
                 g2.setColor(Color.WHITE);
-                g2.drawString("REM: " + p.getRemainingTicks() + "t", x + 80, y + 52);
+                g2.drawString("REM: " + p.getRemainingTicks() + "m", x + 80, y + 52);
                 g2.setColor(CYAN_BRIGHT);
-                g2.drawString("SRV: " + v.serviceDuration + "t", x + 80, y + 68);
+                g2.drawString("SRV: " + v.serviceDuration + "m", x + 80, y + 68);
 
                 int barX = x + 12;
                 int barY = y + 84;
@@ -203,7 +203,7 @@ public class StationPanel extends JPanel {
                 drawSchematicCar(g2, x, carY, carW, carH, c, "V" + v.id);
                 g2.setFont(new Font("Consolas", Font.PLAIN, 10));
                 g2.setColor(Color.WHITE);
-                g2.drawString("s=" + v.serviceDuration + "t", x + 16, carY + carH - 6);
+                g2.drawString("s=" + v.serviceDuration + "m", x + 16, carY + carH - 6);
                 if (i == 0) {
                     g2.setColor(EMERALD);
                     g2.drawString("HEAD", x + 18, carY - 3);
