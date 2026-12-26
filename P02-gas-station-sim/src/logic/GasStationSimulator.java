@@ -8,13 +8,15 @@ public class GasStationSimulator {
             int arrivedCount,
             int rejectedCount,
             int completedCount,
-            String eventLog
+            String eventLog,
+            boolean finished
     ) {}
 
     private final VehicleQueue queue;
     private final Pump[] pumps;
     private final Random rng;
 
+    private final int maxTicks;
     private final int maxQueueCapacity;
     private final double arrivalProbability;
     private final int minServiceTicks;
@@ -28,10 +30,12 @@ public class GasStationSimulator {
     private int totalWaitTicks;
     private int maxWaitTicks;
     private int maxQueueLength;
+    private String lastEvent = "STANDBY // AWAITING TICK";
 
     public GasStationSimulator(
             int pumpCount,
             int maxQueueCapacity,
+            int maxTicks,
             double arrivalProbability,
             int minServiceTicks,
             int maxServiceTicks,
@@ -39,6 +43,7 @@ public class GasStationSimulator {
     ) {
         int safePumps = Math.max(1, pumpCount);
         this.maxQueueCapacity = Math.max(1, maxQueueCapacity);
+        this.maxTicks = Math.max(10, maxTicks);
         this.arrivalProbability = Math.max(0.0, Math.min(1.0, arrivalProbability));
         this.minServiceTicks = Math.max(1, minServiceTicks);
         this.maxServiceTicks = Math.max(this.minServiceTicks, maxServiceTicks);
@@ -51,10 +56,18 @@ public class GasStationSimulator {
         }
     }
 
+    public boolean isFinished() {
+        return currentTick >= maxTicks;
+    }
+
     public StepSummary step() {
+        if (isFinished()) {
+            return new StepSummary(currentTick, 0, 0, 0, "SCAN COMPLETE // WINDOW CLOSED", true);
+        }
+
         currentTick++;
         StringBuilder log = new StringBuilder();
-        log.append("t=").append(currentTick);
+        log.append(String.format("T-%03d", currentTick));
 
         int arrived = 0;
         int rejected = 0;
@@ -68,11 +81,11 @@ public class GasStationSimulator {
 
             if (queue.size() < maxQueueCapacity) {
                 queue.enqueue(v);
-                log.append(" | ARRIVE V").append(v.id).append(" (srv=").append(duration).append(")");
+                log.append(" | +V").append(v.id).append(" (srv=").append(duration).append(")");
             } else {
                 rejected = 1;
                 totalRejected++;
-                log.append(" | REJECT V").append(v.id).append(" (queue full)");
+                log.append(" | !DROP V").append(v.id).append(" (FULL)");
             }
         }
 
@@ -89,7 +102,7 @@ public class GasStationSimulator {
                     maxWaitTicks = wait;
                 }
                 pump.assign(next, currentTick);
-                log.append(" | ASSIGN V").append(next.id).append("->P").append(pump.id);
+                log.append(" | V").append(next.id).append("->P").append(pump.id);
             }
         }
 
@@ -105,44 +118,55 @@ public class GasStationSimulator {
             }
         }
 
-        return new StepSummary(currentTick, arrived, rejected, completed, log.toString());
+        boolean finishedNow = isFinished();
+        if (finishedNow) {
+            log.append(" | [COMPLETE]");
+        }
+
+        lastEvent = log.toString();
+        return new StepSummary(currentTick, arrived, rejected, completed, lastEvent, finishedNow);
     }
 
-    public int getCurrentTick() {
-        return currentTick;
+    public String buildReport() {
+        double rejectionRate = totalArrivals == 0 ? 0.0 : (totalRejected * 100.0) / totalArrivals;
+        double throughput = currentTick == 0 ? 0.0 : (double) totalCompleted / currentTick;
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("=== ROBOTIC TELEMETRY SIMULATION REPORT ===\n");
+        sb.append(String.format("Horizon Completed : %d / %d ticks%n", currentTick, maxTicks));
+        sb.append(String.format("Active Pumps      : %d%n", pumps.length));
+        sb.append(String.format("Queue Capacity    : %d (Peak length: %d)%n", maxQueueCapacity, maxQueueLength));
+        sb.append(String.format("Total Arrivals    : %d%n", totalArrivals));
+        sb.append(String.format("Completed Service : %d%n", totalCompleted));
+        sb.append(String.format("Rejected (Full)   : %d (%.1f%%)%n", totalRejected, rejectionRate));
+        sb.append(String.format("Remaining in Queue: %d%n", queue.size()));
+        sb.append(String.format("Average Wait      : %.2f ticks%n", getAverageWaitTicks()));
+        sb.append(String.format("Max Wait          : %d ticks%n", maxWaitTicks));
+        sb.append(String.format("Avg Pump Util.    : %.1f%%%n", getAveragePumpUtilization()));
+        sb.append(String.format("Throughput        : %.2f vehicles/tick%n", throughput));
+        sb.append("\n--- Per-Pump Breakdown ---\n");
+        for (Pump p : pumps) {
+            double util = currentTick == 0 ? 0.0 : (p.getBusyTicks() * 100.0) / currentTick;
+            sb.append(String.format("Pump #%d | Served: %d | Busy: %d ticks | Util: %.1f%%%n",
+                    p.id, p.getServedCount(), p.getBusyTicks(), util));
+        }
+        return sb.toString();
     }
 
-    public int getQueueSize() {
-        return queue.size();
-    }
-
-    public Vehicle[] getQueueSnapshot() {
-        return queue.snapshot();
-    }
-
-    public Pump[] getPumps() {
-        return pumps;
-    }
-
-    public int getTotalArrivals() {
-        return totalArrivals;
-    }
-
-    public int getTotalRejected() {
-        return totalRejected;
-    }
-
-    public int getTotalCompleted() {
-        return totalCompleted;
-    }
-
-    public int getMaxQueueLength() {
-        return maxQueueLength;
-    }
-
-    public int getMaxWaitTicks() {
-        return maxWaitTicks;
-    }
+    public int getCurrentTick() { return currentTick; }
+    public int getMaxTicks() { return maxTicks; }
+    public int getMaxQueueCapacity() { return maxQueueCapacity; }
+    public int getQueueSize() { return queue.size(); }
+    public int getQueueHeadIndex() { return queue.headIndex(); }
+    public int getQueueTailIndex() { return queue.tailIndex(); }
+    public String getLastEvent() { return lastEvent; }
+    public Vehicle[] getQueueSnapshot() { return queue.snapshot(); }
+    public Pump[] getPumps() { return pumps; }
+    public int getTotalArrivals() { return totalArrivals; }
+    public int getTotalRejected() { return totalRejected; }
+    public int getTotalCompleted() { return totalCompleted; }
+    public int getMaxQueueLength() { return maxQueueLength; }
+    public int getMaxWaitTicks() { return maxWaitTicks; }
 
     public double getAverageWaitTicks() {
         int accounted = totalCompleted + countBusyVehicles();

@@ -5,6 +5,7 @@ public class Vehicle {
     public final int arrivalTick;
     public final int serviceDuration;
     public int startServiceTick = -1;
+    public int assignedPumpId = -1;
 
     public Vehicle(int id, int arrivalTick, int serviceDuration) {
         this.id = id;

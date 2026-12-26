@@ -45,6 +45,18 @@ public class VehicleQueue {
         return size;
     }
 
+    public int capacity() {
+        return data.length;
+    }
+
+    public int headIndex() {
+        return head;
+    }
+
+    public int tailIndex() {
+        return tail;
+    }
+
     public Vehicle[] snapshot() {
         Vehicle[] copy = new Vehicle[size];
         for (int i = 0; i < size; i++) {
