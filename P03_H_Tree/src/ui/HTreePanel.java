@@ -29,7 +29,7 @@ public class HTreePanel extends JPanel {
     private int currentDepth = 4;
     private ScaleMode scaleMode = ScaleMode.SQRT_2;
 
-    private final Timer animationTimer;
+    private Timer animationTimer;
     private Consumer<String> onProgress;
 
     public HTreePanel() {
@@ -41,7 +41,7 @@ public class HTreePanel extends JPanel {
                 repaint();
                 notifyProgress();
             } else {
-                animationTimer.stop();
+                stopAnimation();
                 notifyProgress();
             }
         });
@@ -65,7 +65,7 @@ public class HTreePanel extends JPanel {
         repaint();
         notifyProgress();
 
-        if (animate && !segments.isEmpty()) {
+        if (animate && !segments.isEmpty() && animationTimer != null) {
             animationTimer.start();
         }
     }
@@ -87,13 +87,15 @@ public class HTreePanel extends JPanel {
     }
 
     public void stopAnimation() {
-        if (animationTimer.isRunning()) {
+        if (animationTimer != null && animationTimer.isRunning()) {
             animationTimer.stop();
         }
     }
 
     public void setAnimationDelayMs(int delayMs) {
-        animationTimer.setDelay(Math.max(1, delayMs));
+        if (animationTimer != null) {
+            animationTimer.setDelay(Math.max(1, delayMs));
+        }
     }
 
     public void exportPng(File file) throws IOException {
