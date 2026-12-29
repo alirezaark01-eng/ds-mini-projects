@@ -12,6 +12,9 @@ import java.util.Set;
 
 public class GraphExporter {
     public static void exportJson(File file, CrawlResult result) throws IOException {
+        if (result == null) {
+            return;
+        }
         File parent = file.getParentFile();
         if (parent != null && !parent.exists()) {
             parent.mkdirs();
@@ -54,7 +57,40 @@ public class GraphExporter {
         }
     }
 
+    public static String buildSingleSummary(CrawlResult r) {
+        return """
+                === %s Crawl Summary ===
+                Start: %s (%s)
+                Nodes Discovered : %d
+                Edges Built      : %d
+                Max Depth        : %d
+                Top Hub (Degree) : %s
+                Elapsed (ms)     : %d
+
+                First 12 Nodes: %s
+                """.formatted(
+                r.algorithm(),
+                r.startTitle(),
+                r.startUrl(),
+                r.discoveryOrder().size(),
+                r.edgeCount(),
+                r.maxDepthReached(),
+                r.topHubNode(),
+                r.elapsedMillis(),
+                r.discoveryOrder().subList(0, Math.min(12, r.discoveryOrder().size()))
+        );
+    }
+
     public static String buildComparisonText(CrawlResult dfs, CrawlResult bfs) {
+        if (dfs != null && bfs == null) {
+            return buildSingleSummary(dfs);
+        }
+        if (bfs != null && dfs == null) {
+            return buildSingleSummary(bfs);
+        }
+        if (dfs == null) {
+            return "No crawl data available.";
+        }
         return """
                 === DFS vs BFS Comparison ===
                 Start: %s (%s)
