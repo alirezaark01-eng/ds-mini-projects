@@ -53,9 +53,9 @@ public class CrawlerFrame extends JFrame {
     private final JRadioButton bfsRadio = new JRadioButton("BFS");
     private final JRadioButton bothRadio = new JRadioButton("Both", true);
 
-    private final JTextField depthField = new JTextField("2", 3);
-    private final JTextField maxNodesField = new JTextField("60", 4);
-    private final JTextField maxLinksField = new JTextField("20", 4);
+    private final JTextField depthField = new JTextField("3", 3);
+    private final JTextField maxNodesField = new JTextField("150", 4);
+    private final JTextField maxLinksField = new JTextField("10", 4);
 
     private final GraphCanvasPanel graphCanvas = new GraphCanvasPanel();
     private final JComboBoxViewSelector viewModeBox = new JComboBoxViewSelector();

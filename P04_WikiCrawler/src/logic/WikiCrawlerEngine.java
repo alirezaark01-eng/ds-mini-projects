@@ -74,7 +74,7 @@ public class WikiCrawlerEngine {
                 if (adj.get(current.title()).add(target)) {
                     edges++;
                 }
-                if (!visited.contains(target) && order.size() + stack.size() < config.maxNodes() * 3) {
+                if (!visited.contains(target)) {
                     stack.push(new CrawlItem(target, current.depth() + 1));
                 }
             }
@@ -122,7 +122,7 @@ public class WikiCrawlerEngine {
                 if (adj.get(current.title()).add(target)) {
                     edges++;
                 }
-                if (!visited.contains(target) && visited.size() < config.maxNodes() * 2) {
+                if (!visited.contains(target)) {
                     visited.add(target);
                     queue.enqueue(new CrawlItem(target, current.depth() + 1));
                 }
