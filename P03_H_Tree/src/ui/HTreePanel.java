@@ -26,18 +26,17 @@ public class HTreePanel extends JPanel {
     private final HTreeGenerator generator = new HTreeGenerator();
     private List<Segment> segments = Collections.emptyList();
     private int visibleCount = 0;
-    private int currentDepth = 4;
-    private ScaleMode scaleMode = ScaleMode.SQRT_2;
+    private int currentDepth = 0;
+    private ScaleMode scaleMode = ScaleMode.HALF;
 
     private Timer animationTimer;
     private Consumer<String> onProgress;
 
     public HTreePanel() {
         setBackground(new Color(0x0f, 0x17, 0x2a));
-        animationTimer = new Timer(12, e -> {
+        animationTimer = new Timer(100, e -> {
             if (visibleCount < segments.size()) {
-                int step = Math.max(1, segments.size() / 160);
-                visibleCount = Math.min(segments.size(), visibleCount + step);
+                visibleCount++;
                 repaint();
                 notifyProgress();
             } else {
@@ -51,16 +50,20 @@ public class HTreePanel extends JPanel {
         this.onProgress = onProgress;
     }
 
+    public boolean hasSegments() {
+        return !segments.isEmpty();
+    }
+
     public void rebuild(int depth, ScaleMode mode, boolean animate) {
         stopAnimation();
         this.currentDepth = Math.max(1, Math.min(HTreeGenerator.MAX_SAFE_DEPTH, depth));
-        this.scaleMode = (mode == null) ? ScaleMode.SQRT_2 : mode;
+        this.scaleMode = (mode == null) ? ScaleMode.HALF : mode;
 
         int w = Math.max(400, getWidth());
         int h = Math.max(400, getHeight());
-        double initialLength = Math.min(w, h) * 0.42;
+        double initialSize = Math.min(w, h) / 2.0;
 
-        this.segments = generator.generate(w / 2.0, h / 2.0, initialLength, this.currentDepth, this.scaleMode);
+        this.segments = generator.generate(w / 2.0, h / 2.0, initialSize, this.currentDepth, this.scaleMode);
         this.visibleCount = animate ? 0 : segments.size();
         repaint();
         notifyProgress();
@@ -99,6 +102,9 @@ public class HTreePanel extends JPanel {
     }
 
     public void exportPng(File file) throws IOException {
+        if (segments.isEmpty()) {
+            throw new IOException("No H-Tree generated yet.");
+        }
         int w = Math.max(800, getWidth());
         int h = Math.max(800, getHeight());
         BufferedImage image = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
@@ -109,10 +115,13 @@ public class HTreePanel extends JPanel {
     }
 
     public void exportSvg(File file) throws IOException {
+        if (segments.isEmpty()) {
+            throw new IOException("No H-Tree generated yet.");
+        }
         int w = Math.max(800, getWidth());
         int h = Math.max(800, getHeight());
-        double initialLength = Math.min(w, h) * 0.42;
-        List<Segment> exportSegments = generator.generate(w / 2.0, h / 2.0, initialLength, currentDepth, scaleMode);
+        double initialSize = Math.min(w, h) / 2.0;
+        List<Segment> exportSegments = generator.generate(w / 2.0, h / 2.0, initialSize, currentDepth, scaleMode);
         SvgExporter.export(file, w, h, currentDepth, exportSegments);
     }
 
@@ -143,6 +152,10 @@ public class HTreePanel extends JPanel {
 
     private void notifyProgress() {
         if (onProgress != null) {
+            if (currentDepth <= 0 || segments.isEmpty()) {
+                onProgress.accept("Enter depth and ratio, then click Draw or Animate.");
+                return;
+            }
             long hCount = HTreeGenerator.totalHShapes(currentDepth);
             String msg = String.format(
                     "Depth: %d | H-Shapes: %d | Segments: %d / %d | Stack: O(%d) | Time: O(4^%d)",

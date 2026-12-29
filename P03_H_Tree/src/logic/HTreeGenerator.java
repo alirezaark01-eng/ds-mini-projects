@@ -8,41 +8,35 @@ public class HTreeGenerator {
 
     public static final int MAX_SAFE_DEPTH = 8;
 
-    public List<Segment> generate(double centerX, double centerY, double length, int depth, ScaleMode mode) {
-        if (depth <= 0 || length <= 0.0) {
+    public List<Segment> generate(double centerX, double centerY, double size, int depth, ScaleMode mode) {
+        if (depth <= 0 || size <= 0.0) {
             return Collections.emptyList();
         }
-        ScaleMode effectiveMode = (mode == null) ? ScaleMode.SQRT_2 : mode;
+        ScaleMode effectiveMode = (mode == null) ? ScaleMode.HALF : mode;
         List<Segment> segments = new ArrayList<>(estimateSegmentCount(depth));
-        drawHTree(centerX, centerY, length, depth, effectiveMode, segments);
+        generateLines(depth, centerX, centerY, size, effectiveMode, segments);
         return segments;
     }
 
-    private void drawHTree(double x, double y, double length, int depth, ScaleMode mode, List<Segment> out) {
-        if (depth == 0) {
+    private void generateLines(int n, double x, double y, double size, ScaleMode mode, List<Segment> out) {
+        if (n == 0) {
             return;
         }
 
-        double half = length / 2.0;
-        double leftX = x - half;
-        double rightX = x + half;
-        double topY = y - half;
-        double bottomY = y + half;
+        double x0 = x - size / 2.0;
+        double x1 = x + size / 2.0;
+        double y0 = y - size / 2.0;
+        double y1 = y + size / 2.0;
 
-        // Horizontal crossbar centered at (x, y)
-        out.add(new Segment(leftX, y, rightX, y, depth, true));
-        // Left and right vertical bars of length L
-        out.add(new Segment(leftX, topY, leftX, bottomY, depth, false));
-        out.add(new Segment(rightX, topY, rightX, bottomY, depth, false));
+        out.add(new Segment(x0, y, x1, y, n, true));
+        out.add(new Segment(x0, y0, x0, y1, n, false));
+        out.add(new Segment(x1, y0, x1, y1, n, false));
 
-        double nextLength = mode.nextLength(length);
-        int nextDepth = depth - 1;
-
-        // Four endpoints: (x - L/2, y + L/2), (x - L/2, y - L/2), (x + L/2, y + L/2), (x + L/2, y - L/2)
-        drawHTree(leftX, bottomY, nextLength, nextDepth, mode, out);
-        drawHTree(leftX, topY, nextLength, nextDepth, mode, out);
-        drawHTree(rightX, bottomY, nextLength, nextDepth, mode, out);
-        drawHTree(rightX, topY, nextLength, nextDepth, mode, out);
+        double nextSize = mode.nextSize(size);
+        generateLines(n - 1, x0, y0, nextSize, mode, out);
+        generateLines(n - 1, x0, y1, nextSize, mode, out);
+        generateLines(n - 1, x1, y0, nextSize, mode, out);
+        generateLines(n - 1, x1, y1, nextSize, mode, out);
     }
 
     public static long totalHShapes(int depth) {

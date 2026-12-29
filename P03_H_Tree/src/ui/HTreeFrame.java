@@ -12,8 +12,7 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JSlider;
-import javax.swing.JSpinner;
-import javax.swing.SpinnerNumberModel;
+import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.BorderLayout;
@@ -24,15 +23,15 @@ import java.io.IOException;
 public class HTreeFrame extends JFrame {
 
     private final HTreePanel canvas = new HTreePanel();
-    private final JSpinner depthSpinner = new JSpinner(new SpinnerNumberModel(4, 1, HTreeGenerator.MAX_SAFE_DEPTH, 1));
+    private final JTextField depthField = new JTextField(4);
     private final JComboBox<ScaleMode> modeCombo = new JComboBox<>(ScaleMode.values());
-    private final JSlider speedSlider = new JSlider(1, 60, 12);
-    private final JLabel statusLabel = new JLabel("Ready");
+    private final JSlider speedSlider = new JSlider(1, 200, 100);
+    private final JLabel statusLabel = new JLabel("Enter depth and ratio, then click Draw or Animate.");
 
     public HTreeFrame() {
         super("P03 - H-Tree Fractal Visualizer");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(1024, 768);
+        setSize(900, 820);
         setLocationRelativeTo(null);
 
         setLayout(new BorderLayout());
@@ -41,7 +40,6 @@ public class HTreeFrame extends JFrame {
         add(buildStatusBar(), BorderLayout.SOUTH);
 
         canvas.setOnProgress(statusLabel::setText);
-        SwingUtilities.invokeLater(() -> canvas.rebuild(getSelectedDepth(), getSelectedMode(), false));
     }
 
     private JPanel buildToolbar() {
@@ -54,8 +52,10 @@ public class HTreeFrame extends JFrame {
         JButton pngBtn = new JButton("Export PNG");
         JButton svgBtn = new JButton("Export SVG");
 
-        drawBtn.addActionListener(e -> canvas.rebuild(getSelectedDepth(), getSelectedMode(), false));
-        animateBtn.addActionListener(e -> canvas.rebuild(getSelectedDepth(), getSelectedMode(), true));
+        depthField.setToolTipText("Depth (1.." + HTreeGenerator.MAX_SAFE_DEPTH + ")");
+
+        drawBtn.addActionListener(e -> runWithUserInput(false));
+        animateBtn.addActionListener(e -> runWithUserInput(true));
         stepBtn.addActionListener(e -> canvas.stepOnce());
         showAllBtn.addActionListener(e -> canvas.showAll());
         pngBtn.addActionListener(e -> exportPng());
@@ -65,7 +65,7 @@ public class HTreeFrame extends JFrame {
         speedSlider.addChangeListener(e -> canvas.setAnimationDelayMs(speedSlider.getValue()));
 
         panel.add(new JLabel("Depth:"));
-        panel.add(depthSpinner);
+        panel.add(depthField);
         panel.add(new JLabel("Ratio:"));
         panel.add(modeCombo);
         panel.add(drawBtn);
@@ -87,8 +87,49 @@ public class HTreeFrame extends JFrame {
         return panel;
     }
 
-    private int getSelectedDepth() {
-        return (Integer) depthSpinner.getValue();
+    private void runWithUserInput(boolean animate) {
+        Integer depth = parseDepthInput();
+        if (depth == null) {
+            return;
+        }
+        canvas.rebuild(depth, getSelectedMode(), animate);
+    }
+
+    private Integer parseDepthInput() {
+        String raw = depthField.getText().trim();
+        if (raw.isEmpty()) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Please enter a depth between 1 and " + HTreeGenerator.MAX_SAFE_DEPTH + ".",
+                    "Input Required",
+                    JOptionPane.WARNING_MESSAGE
+            );
+            depthField.requestFocusInWindow();
+            return null;
+        }
+        try {
+            int depth = Integer.parseInt(raw);
+            if (depth < 1 || depth > HTreeGenerator.MAX_SAFE_DEPTH) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Depth must be between 1 and " + HTreeGenerator.MAX_SAFE_DEPTH + ".",
+                        "Invalid Depth",
+                        JOptionPane.WARNING_MESSAGE
+                );
+                depthField.requestFocusInWindow();
+                return null;
+            }
+            return depth;
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Depth must be a valid integer.",
+                    "Invalid Input",
+                    JOptionPane.ERROR_MESSAGE
+            );
+            depthField.requestFocusInWindow();
+            return null;
+        }
     }
 
     private ScaleMode getSelectedMode() {
@@ -96,9 +137,13 @@ public class HTreeFrame extends JFrame {
     }
 
     private void exportPng() {
+        if (!canvas.hasSegments()) {
+            JOptionPane.showMessageDialog(this, "Generate an H-Tree first.", "Nothing to Export", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
         JFileChooser chooser = new JFileChooser();
         chooser.setFileFilter(new FileNameExtensionFilter("PNG Image", "png"));
-        chooser.setSelectedFile(new File("htree_depth" + getSelectedDepth() + ".png"));
+        chooser.setSelectedFile(new File("htree_depth" + depthField.getText().trim() + ".png"));
         if (chooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
             File target = ensureExtension(chooser.getSelectedFile(), ".png");
             try {
@@ -111,9 +156,13 @@ public class HTreeFrame extends JFrame {
     }
 
     private void exportSvg() {
+        if (!canvas.hasSegments()) {
+            JOptionPane.showMessageDialog(this, "Generate an H-Tree first.", "Nothing to Export", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
         JFileChooser chooser = new JFileChooser();
         chooser.setFileFilter(new FileNameExtensionFilter("SVG Vector", "svg"));
-        chooser.setSelectedFile(new File("htree_depth" + getSelectedDepth() + ".svg"));
+        chooser.setSelectedFile(new File("htree_depth" + depthField.getText().trim() + ".svg"));
         if (chooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
             File target = ensureExtension(chooser.getSelectedFile(), ".svg");
             try {

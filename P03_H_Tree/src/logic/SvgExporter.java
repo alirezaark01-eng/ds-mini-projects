@@ -19,7 +19,7 @@ public class SvgExporter {
             writer.write(String.format(Locale.US,
                     "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"%d\" height=\"%d\" viewBox=\"0 0 %d %d\">\n",
                     width, height, width, height));
-            writer.write(String.format(Locale.US, "  <rect width=\"100%%\" height=\"100%%\" fill=\"#0f172a\"/>\n"));
+            writer.write("  <rect width=\"100%\" height=\"100%\" fill=\"#0f172a\"/>\n");
 
             for (Segment s : segments) {
                 Color color = colorForDepth(s.depth(), maxDepth);
@@ -37,13 +37,13 @@ public class SvgExporter {
         int safeMax = Math.max(1, maxDepth);
         float t = 1.0f - (float) (depth - 1) / (float) safeMax;
         t = Math.max(0f, Math.min(1f, t));
-        float hue = 0.55f - 0.35f * t; // Cyan/blue at root -> emerald/amber at deeper levels
+        float hue = 0.55f - 0.35f * t;
         return Color.getHSBColor(hue, 0.78f, 0.96f);
     }
 
     public static float strokeForDepth(int depth, int maxDepth) {
         int safeMax = Math.max(1, maxDepth);
         float ratio = (float) depth / (float) safeMax;
-        return 1.0f + ratio * 4.5f;
+        return 0.8f + ratio * 1.4f;
     }
 }
