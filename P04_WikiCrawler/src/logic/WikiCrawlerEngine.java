@@ -18,6 +18,24 @@ public class WikiCrawlerEngine {
 
     private final WikiClient client = new WikiClient();
 
+    public record CrawlBatch(CrawlResult dfs, CrawlResult bfs) {}
+
+    public CrawlBatch crawl(CrawlConfig config, Consumer<String> onLog) throws IOException, InterruptedException {
+        CrawlResult dfsResult = null;
+        CrawlResult bfsResult = null;
+
+        if (config.mode().runsDfs()) {
+            dfsResult = crawlDfs(config, onLog);
+        }
+        if (config.mode().runsBfs()) {
+            if (dfsResult != null && onLog != null) {
+                onLog.accept("--- Switching to BFS ---");
+            }
+            bfsResult = crawlBfs(config, onLog);
+        }
+        return new CrawlBatch(dfsResult, bfsResult);
+    }
+
     public CrawlResult crawlDfs(CrawlConfig config, Consumer<String> onLog) throws IOException, InterruptedException {
         long startTime = System.currentTimeMillis();
         ManualStack<CrawlItem> stack = new ManualStack<>();
