@@ -1,0 +1,13 @@
+=== DFS vs BFS Comparison ===
+Start: Battle of Waterloo (https://en.wikipedia.org/wiki/Battle_of_Waterloo)
+
+Metric              | DFS (ManualStack) | BFS (ManualQueue)
+--------------------+-------------------+------------------
+Nodes Discovered    | 10                | 10               
+Edges Built         | 200               | 181              
+Max Depth Reached   | 2                 | 1                
+Top Hub (Degree)    | Battle of Waterloo (20) | Battle of Waterloo (20)
+Elapsed (ms)        | 9704              | 5482             
+
+First 10 DFS Nodes: [Battle of Waterloo, 13 Vendémiaire, Ancien régime, Andrei Rosenberg, André Chénier, André Masséna, Anti-Catholicism, Antoine-François Momoro, Antoine Barnave, Antoine Christophe Merlin]
+First 10 BFS Nodes: [Battle of Waterloo, 13 Vendémiaire, 1st Cavalry Brigade (United Kingdom), 1st King's Dragoon Guards, 1st Regiment of Life Guards, 1st The Royal Dragoons, 2e régiment de chevau-légers lanciers de la Garde Impériale, 2nd Cavalry Brigade (United Kingdom), 2nd Infantry Division (United Kingdom), 2nd Regiment of Life Guards]
