@@ -43,7 +43,11 @@ public class HTreeFrame extends JFrame {
     }
 
     private JPanel buildToolbar() {
-        JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
+        JPanel topContainer = new JPanel();
+        topContainer.setLayout(new BoxLayout(topContainer, BoxLayout.Y_AXIS));
+
+        JPanel row1 = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+        JPanel row2 = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
 
         JButton drawBtn = new JButton("Draw");
         JButton animateBtn = new JButton("Animate");
@@ -64,20 +68,23 @@ public class HTreeFrame extends JFrame {
         speedSlider.setToolTipText("Animation delay (ms)");
         speedSlider.addChangeListener(e -> canvas.setAnimationDelayMs(speedSlider.getValue()));
 
-        panel.add(new JLabel("Depth:"));
-        panel.add(depthField);
-        panel.add(new JLabel("Ratio:"));
-        panel.add(modeCombo);
-        panel.add(drawBtn);
-        panel.add(animateBtn);
-        panel.add(stepBtn);
-        panel.add(showAllBtn);
-        panel.add(new JLabel("Delay (ms):"));
-        panel.add(speedSlider);
-        panel.add(pngBtn);
-        panel.add(svgBtn);
+        row1.add(new JLabel("Depth:"));
+        row1.add(depthField);
+        row1.add(new JLabel("Ratio:"));
+        row1.add(modeCombo);
+        row1.add(drawBtn);
+        row1.add(animateBtn);
+        row1.add(stepBtn);
+        row1.add(showAllBtn);
 
-        return panel;
+        row2.add(new JLabel("Delay (ms):"));
+        row2.add(speedSlider);
+        row2.add(pngBtn);
+        row2.add(svgBtn);
+
+        topContainer.add(row1);
+        topContainer.add(row2);
+        return topContainer;
     }
 
     private JPanel buildStatusBar() {
