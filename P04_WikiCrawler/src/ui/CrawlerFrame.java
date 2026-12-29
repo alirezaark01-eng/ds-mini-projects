@@ -58,7 +58,9 @@ public class CrawlerFrame extends JFrame {
     private final JTextField maxLinksField = new JTextField("10", 4);
 
     private final GraphCanvasPanel graphCanvas = new GraphCanvasPanel();
-    private final JComboBoxViewSelector viewModeBox = new JComboBoxViewSelector();
+    private final JButton toggleGraphBtn = new JButton("Show DFS Graph");
+    private boolean showingDfsInCanvas = false;
+
     private final DefaultTableModel comparisonModel = new DefaultTableModel(
             new Object[]{"Metric", "DFS (ManualStack)", "BFS (ManualQueue)"}, 0
     );
@@ -80,6 +82,12 @@ public class CrawlerFrame extends JFrame {
         group.add(dfsRadio);
         group.add(bfsRadio);
         group.add(bothRadio);
+
+        toggleGraphBtn.setVisible(false);
+        toggleGraphBtn.addActionListener(e -> {
+            showingDfsInCanvas = !showingDfsInCanvas;
+            syncCanvasWithResults();
+        });
 
         add(buildTopBar(), BorderLayout.NORTH);
         add(buildCenterTabs(), BorderLayout.CENTER);
@@ -144,13 +152,10 @@ public class CrawlerFrame extends JFrame {
 
         JPanel graphHeader = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 6));
         graphHeader.setBackground(PANEL_DARK);
-        graphHeader.add(label("Graph Layer:"));
-        graphHeader.add(viewModeBox);
+        graphHeader.add(toggleGraphBtn);
         JLabel hint = new JLabel("Drag to pan  |  Scroll to zoom  |  Hover node to inspect");
         hint.setForeground(new Color(148, 163, 184));
         graphHeader.add(hint);
-
-        viewModeBox.addActionListener(e -> refreshGraphCanvas());
 
         graphTab.add(graphHeader, BorderLayout.NORTH);
         graphTab.add(graphCanvas, BorderLayout.CENTER);
@@ -247,13 +252,10 @@ public class CrawlerFrame extends JFrame {
                     WikiCrawlerEngine.CrawlBatch batch = get();
                     lastDfs = batch.dfs();
                     lastBfs = batch.bfs();
+                    showingDfsInCanvas = (lastBfs == null && lastDfs != null);
+                    toggleGraphBtn.setVisible(lastDfs != null && lastBfs != null);
                     updateComparisonTable();
-                    if (lastBfs != null) {
-                        viewModeBox.setSelectedItem("BFS");
-                    } else if (lastDfs != null) {
-                        viewModeBox.setSelectedItem("DFS");
-                    }
-                    refreshGraphCanvas();
+                    syncCanvasWithResults();
                     logArea.append("\n" + GraphExporter.buildComparisonText(lastDfs, lastBfs));
                     statusLabel.setText("Completed (" + mode.label() + ")  |  DFS: "
                             + (lastDfs == null ? "-" : lastDfs.discoveryOrder().size())
@@ -295,16 +297,19 @@ public class CrawlerFrame extends JFrame {
         });
     }
 
-    private void refreshGraphCanvas() {
-        String selected = (String) viewModeBox.getSelectedItem();
-        if ("DFS".equals(selected) && lastDfs != null) {
+    private void syncCanvasWithResults() {
+        if (lastDfs != null && lastBfs != null) {
+            if (showingDfsInCanvas) {
+                graphCanvas.setResult(lastDfs, ACCENT_AMBER);
+                toggleGraphBtn.setText("Show BFS Graph");
+            } else {
+                graphCanvas.setResult(lastBfs, ACCENT_BLUE);
+                toggleGraphBtn.setText("Show DFS Graph");
+            }
+        } else if (lastDfs != null) {
             graphCanvas.setResult(lastDfs, ACCENT_AMBER);
-        } else if ("BFS".equals(selected) && lastBfs != null) {
-            graphCanvas.setResult(lastBfs, ACCENT_BLUE);
-        } else if (lastBfs != null) {
-            graphCanvas.setResult(lastBfs, ACCENT_BLUE);
         } else {
-            graphCanvas.setResult(lastDfs, ACCENT_AMBER);
+            graphCanvas.setResult(lastBfs, ACCENT_BLUE);
         }
     }
 
@@ -337,12 +342,6 @@ public class CrawlerFrame extends JFrame {
         btn.setBackground(PANEL_DARK);
         btn.setForeground(fg);
         btn.setFocusPainted(false);
-    }
-
-    private static final class JComboBoxViewSelector extends javax.swing.JComboBox<String> {
-        JComboBoxViewSelector() {
-            super(new String[]{"BFS", "DFS"});
-        }
     }
 
     private static final class GraphCanvasPanel extends JPanel {
