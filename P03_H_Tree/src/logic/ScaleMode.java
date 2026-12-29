@@ -1,8 +1,7 @@
 package logic;
 
 public enum ScaleMode {
-    HALF("size / 2 - Clean (SimpleAnimatedHtree)"),
-    SQRT_2("size / sqrt(2) - Wide");
+    HALF("size / 2 - Normal");
 
     private final String label;
 
@@ -11,10 +10,7 @@ public enum ScaleMode {
     }
 
     public double nextSize(double currentSize) {
-        return switch (this) {
-            case HALF -> currentSize / 2.0;
-            case SQRT_2 -> currentSize / Math.sqrt(2.0);
-        };
+        return currentSize / 2.0;
     }
 
     @Override
